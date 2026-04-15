@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { authAPI } from '../services/api';
-import { authUtils } from '../utils/authUtils';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * Login Page
@@ -11,39 +10,39 @@ const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const { login, user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  // Redirect if already logged in
   useEffect(() => {
-    if (authUtils.isAuthenticated()) {
-      navigate('/');
+    if (isAuthenticated && user) {
+      // Redirect based on role
+      if (user.role === 'provider') {
+        navigate('/provider-dashboard');
+      } else if (user.role === 'admin') {
+        navigate('/admin-dashboard');
+      } else {
+        navigate('/dashboard');
+      }
     }
-  }, [navigate]);
+  }, [isAuthenticated, user, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      const response = await authAPI.login({ email, password });
+      const result = await login(email, password);
       
-      if (response.status === 'success') {
-        authUtils.setToken(response.data.token);
-        authUtils.setUser(response.data.user);
-        
+      if (result.success) {
         toast.success('Login successful!');
-
-        // Redirect based on role
-        if (response.data.user.role === 'provider') {
-          navigate('/provider-dashboard');
-        } else if (response.data.user.role === 'admin') {
-          navigate('/admin-dashboard');
-        } else {
-          navigate('/dashboard');
-        }
+        // Navigation will happen via useEffect above
+      } else {
+        toast.error(result.error || 'Login failed');
+        setLoading(false);
       }
     } catch (error) {
       toast.error(error.message || 'Login failed');
-    } finally {
       setLoading(false);
     }
   };

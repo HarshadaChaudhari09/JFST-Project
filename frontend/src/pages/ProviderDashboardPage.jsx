@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { bookingAPI, providerAPI, serviceAPI } from '../services/api';
-import { authUtils } from '../utils/authUtils';
+import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
@@ -10,26 +10,19 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
  */
 const ProviderDashboardPage = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const currentUser = authUtils.getUser();
-    if (!currentUser) {
+    if (!user || user.role !== 'provider') {
       navigate('/login');
       return;
     }
 
-    if (currentUser.role !== 'provider') {
-      navigate('/');
-      return;
-    }
-
-    setUser(currentUser);
     fetchData();
-  }, [navigate]);
+  }, [user, navigate]);
 
   const fetchData = async () => {
     try {

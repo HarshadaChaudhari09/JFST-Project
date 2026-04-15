@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { bookingAPI, reviewAPI } from '../services/api';
-import { authUtils } from '../utils/authUtils';
+import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-toastify';
 
 /**
@@ -9,25 +9,23 @@ import { toast } from 'react-toastify';
  */
 const UserDashboardPage = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
+  const { user } = useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const currentUser = authUtils.getUser();
-    if (!currentUser) {
+    if (!user) {
       navigate('/login');
       return;
     }
 
-    if (currentUser.role !== 'user' && currentUser.role !== 'admin') {
+    if (user.role !== 'user' && user.role !== 'admin') {
       navigate('/');
       return;
     }
 
-    setUser(currentUser);
     fetchBookings();
-  }, [navigate]);
+  }, [user, navigate]);
 
   const fetchBookings = async () => {
     try {

@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { authAPI } from '../services/api';
-import { authUtils } from '../utils/authUtils';
+import { useAuth } from '../context/AuthContext';
 
 /**
  * Register Page
@@ -18,13 +17,15 @@ const RegisterPage = () => {
     role: 'user'
   });
   const [loading, setLoading] = useState(false);
+  const { register, user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  // Redirect if already logged in
   useEffect(() => {
-    if (authUtils.isAuthenticated()) {
+    if (isAuthenticated && user) {
       navigate('/');
     }
-  }, [navigate]);
+  }, [isAuthenticated, user, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -45,7 +46,7 @@ const RegisterPage = () => {
     setLoading(true);
 
     try {
-      const response = await authAPI.register({
+      const result = await register({
         firstName: formData.firstName,
         lastName: formData.lastName,
         email: formData.email,
@@ -54,10 +55,7 @@ const RegisterPage = () => {
         role: formData.role
       });
 
-      if (response.status === 'success') {
-        authUtils.setToken(response.data.token);
-        authUtils.setUser(response.data.user);
-
+      if (result.success) {
         toast.success('Registration successful!');
 
         if (formData.role === 'provider') {
@@ -65,10 +63,12 @@ const RegisterPage = () => {
         } else {
           navigate('/dashboard');
         }
+      } else {
+        toast.error(result.error || 'Registration failed');
+        setLoading(false);
       }
     } catch (error) {
       toast.error(error.message || 'Registration failed');
-    } finally {
       setLoading(false);
     }
   };
