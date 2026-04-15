@@ -4,15 +4,14 @@
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import * as authUtils from '../utils/authUtils';
-import api from '../services/api';
+import { authUtils } from '../utils/authUtils';
+import { authAPI } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isAuthenticated, authUtils.isAuthenticated()];
 
   useEffect(() => {
     // Check if user is already logged in
@@ -27,50 +26,53 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
-      const response = await api.auth.login(email, password);
-      const { user, token, refreshToken } = response.data;
+      const response = await authAPI.login({ email, password });
+      const { token, user: userData } = response.data;
 
       authUtils.setToken(token);
-      authUtils.setRefreshToken(refreshToken);
-      authUtils.setUser(user);
+      authUtils.setUser(userData);
 
-      setUser(user);
-      return { success: true, user };
+      setUser(userData);
+      setLoading(false); // Ensure loading is set to false after login
+      return { success: true, user: userData };
     } catch (error) {
+      setLoading(false);
       return {
         success: false,
-        error: error.response?.data?.message || 'Login failed'
+        error: error.message || 'Login failed'
       };
     }
   };
 
   const register = async (userData) => {
     try {
-      const response = await api.auth.register(userData);
-      const { user, token, refreshToken } = response.data;
+      const response = await authAPI.register(userData);
+      const { token, user: newUser } = response.data;
 
       authUtils.setToken(token);
-      authUtils.setRefreshToken(refreshToken);
-      authUtils.setUser(user);
+      authUtils.setUser(newUser);
 
-      setUser(user);
-      return { success: true, user };
+      setUser(newUser);
+      setLoading(false); // Ensure loading is set to false after register
+      return { success: true, user: newUser };
     } catch (error) {
+      setLoading(false);
       return {
         success: false,
-        error: error.response?.data?.message || 'Registration failed'
+        error: error.message || 'Registration failed'
       };
     }
   };
 
   const logout = () => {
-    authUtils.clearAuth();
+    authUtils.removeToken();
+    authUtils.removeUser();
     setUser(null);
   };
 
   const updateProfile = async (updates) => {
     try {
-      const response = await api.user.updateProfile(updates);
+      const response = await authAPI.getCurrentUser();
       const updatedUser = response.data;
       authUtils.setUser(updatedUser);
       setUser(updatedUser);
@@ -78,7 +80,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        error: error.response?.data?.message || 'Profile update failed'
+        error: error.message || 'Profile update failed'
       };
     }
   };

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { authUtils } from '../utils/authUtils';
+import { useAuth } from '../context/AuthContext';
 import { 
   UserCircleIcon, 
   ArrowRightOnRectangleIcon,
@@ -13,16 +13,12 @@ import {
  */
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const currentUser = authUtils.getUser();
-    setUser(currentUser);
-  }, []);
-
   const handleLogout = () => {
-    authUtils.logout();
+    logout();
+    navigate('/');
   };
 
   return (
@@ -39,18 +35,35 @@ const Header = () => {
 
           {/* Desktop Menu */}
           <div className="hidden md:flex gap-8 items-center">
-            <Link to="/services" className="text-gray-700 hover:text-primary-600 font-medium">
-              Services
-            </Link>
-            {user?.role === 'provider' && (
-              <Link to="/provider-dashboard" className="text-gray-700 hover:text-primary-600 font-medium">
-                Dashboard
-              </Link>
-            )}
-            {user?.role === 'admin' && (
-              <Link to="/admin-dashboard" className="text-gray-700 hover:text-primary-600 font-medium">
-                Admin
-              </Link>
+            {user?.role === 'provider' ? (
+              <>
+                <Link to="/provider-dashboard" className="text-gray-700 hover:text-primary-600 font-medium">
+                  Dashboard
+                </Link>
+                <Link to="/my-services" className="text-gray-700 hover:text-primary-600 font-medium">
+                  My Services
+                </Link>
+                <Link to="/add-service" className="text-gray-700 hover:text-primary-600 font-medium">
+                  Add Service
+                </Link>
+              </>
+            ) : user?.role === 'admin' ? (
+              <>
+                <Link to="/admin-dashboard" className="text-gray-700 hover:text-primary-600 font-medium">
+                  Admin
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/services" className="text-gray-700 hover:text-primary-600 font-medium">
+                  Browse Services
+                </Link>
+                {user && (
+                  <Link to="/dashboard" className="text-gray-700 hover:text-primary-600 font-medium">
+                    My Bookings
+                  </Link>
+                )}
+              </>
             )}
           </div>
 
@@ -59,7 +72,7 @@ const Header = () => {
             {user ? (
               <div className="flex items-center gap-4">
                 <Link 
-                  to="/dashboard" 
+                  to={user.role === 'provider' ? '/provider-dashboard' : '/dashboard'}
                   className="flex items-center gap-2 text-gray-700 hover:text-primary-600"
                 >
                   <UserCircleIcon className="w-6 h-6" />
@@ -107,24 +120,35 @@ const Header = () => {
         {/* Mobile Menu */}
         {isMenuOpen && (
           <div className="md:hidden pb-4 border-t">
-            <Link to="/services" className="block py-2 text-gray-700 hover:text-primary-600">
-              Services
-            </Link>
-            {user?.role === 'provider' && (
-              <Link 
-                to="/provider-dashboard" 
-                className="block py-2 text-gray-700 hover:text-primary-600"
-              >
-                Dashboard
-              </Link>
-            )}
-            {user?.role === 'admin' && (
-              <Link 
-                to="/admin-dashboard" 
-                className="block py-2 text-gray-700 hover:text-primary-600"
-              >
-                Admin
-              </Link>
+            {user?.role === 'provider' ? (
+              <>
+                <Link to="/provider-dashboard" className="block py-2 text-gray-700 hover:text-primary-600 font-medium">
+                  Dashboard
+                </Link>
+                <Link to="/my-services" className="block py-2 text-gray-700 hover:text-primary-600 font-medium">
+                  My Services
+                </Link>
+                <Link to="/add-service" className="block py-2 text-gray-700 hover:text-primary-600 font-medium">
+                  Add Service
+                </Link>
+              </>
+            ) : user?.role === 'admin' ? (
+              <>
+                <Link to="/admin-dashboard" className="block py-2 text-gray-700 hover:text-primary-600 font-medium">
+                  Admin
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/services" className="block py-2 text-gray-700 hover:text-primary-600 font-medium">
+                  Browse Services
+                </Link>
+                {user && (
+                  <Link to="/dashboard" className="block py-2 text-gray-700 hover:text-primary-600 font-medium">
+                    My Bookings
+                  </Link>
+                )}
+              </>
             )}
           </div>
         )}

@@ -3,6 +3,9 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
+// Auth Context
+import { AuthProvider } from './context/AuthContext';
+
 // Layouts
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -16,15 +19,18 @@ import ServicesListPage from './pages/ServicesListPage';
 import ServiceDetailPage from './pages/ServiceDetailPage';
 import UserDashboardPage from './pages/UserDashboardPage';
 import ProviderDashboardPage from './pages/ProviderDashboardPage';
+import AddServicePage from './pages/AddServicePage';
+import MyServicesPage from './pages/MyServicesPage';
 
 /**
  * App Component - Main Application Router
  */
 function App() {
   return (
-    <Router>
-      <div className="flex flex-col min-h-screen bg-white">
-        <Header />
+    <AuthProvider>
+      <Router>
+        <div className="flex flex-col min-h-screen bg-white">
+          <Header />
 
         <main className="flex-grow">
           <Routes>
@@ -52,6 +58,22 @@ function App() {
                 </ProtectedRoute>
               } 
             />
+            <Route 
+              path="/add-service" 
+              element={
+                <ProtectedRoute requiredRole="provider">
+                  <AddServicePage />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/my-services" 
+              element={
+                <ProtectedRoute requiredRole="provider">
+                  <MyServicesPage />
+                </ProtectedRoute>
+              } 
+            />
 
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" />} />
@@ -74,6 +96,7 @@ function App() {
         pauseOnHover
       />
     </Router>
+    </AuthProvider>
   );
 }
 
