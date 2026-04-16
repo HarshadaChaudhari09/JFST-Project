@@ -1,8 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { formatCurrency, formatDate, formatTime, getStatusBadgeColor } from '../utils/helpers';
-import api from '../services/api';
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import {
+  formatCurrency,
+  formatDate,
+  formatTime,
+  getStatusBadgeColor,
+  formatStatusLabel,
+} from "../utils/helpers";
+import { bookingAPI } from "../services/api";
 
 /**
  * Booking Detail Page Component
@@ -14,8 +20,8 @@ const BookingDetailPage = () => {
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
-  const [activeTab, setActiveTab] = useState('details');
-  const [cancelReason, setCancelReason] = useState('');
+  const [activeTab, setActiveTab] = useState("details");
+  const [cancelReason, setCancelReason] = useState("");
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   useEffect(() => {
@@ -26,10 +32,14 @@ const BookingDetailPage = () => {
 
   const fetchBookingDetails = async () => {
     try {
-      const response = await api.booking.getBookingById(bookingId);
+      const response = await bookingAPI.getBookingById(bookingId);
       setBooking(response.data);
     } catch (err) {
-      toast.error('Failed to load booking details');
+      toast.error(
+        err.response?.message ||
+          err.message ||
+          "Failed to load booking details",
+      );
     } finally {
       setLoading(false);
     }
@@ -40,11 +50,11 @@ const BookingDetailPage = () => {
 
     try {
       setUpdating(true);
-      await api.booking.updateBookingStatus(bookingId, newStatus);
+      await bookingAPI.updateBookingStatus(bookingId, { status: newStatus });
       toast.success(`Booking ${newStatus} successfully`);
       fetchBookingDetails();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update booking');
+      toast.error(err.response?.data?.message || "Failed to update booking");
     } finally {
       setUpdating(false);
     }
@@ -52,18 +62,18 @@ const BookingDetailPage = () => {
 
   const handleCancelBooking = async () => {
     if (!cancelReason.trim()) {
-      toast.error('Please provide a reason for cancellation');
+      toast.error("Please provide a reason for cancellation");
       return;
     }
 
     try {
       setUpdating(true);
-      await api.booking.cancelBooking(bookingId, cancelReason);
-      toast.success('Booking cancelled successfully');
+      await bookingAPI.cancelBooking(bookingId, cancelReason);
+      toast.success("Booking cancelled successfully");
       setShowCancelModal(false);
       fetchBookingDetails();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to cancel booking');
+      toast.error(err.response?.data?.message || "Failed to cancel booking");
     } finally {
       setUpdating(false);
     }
@@ -106,29 +116,33 @@ const BookingDetailPage = () => {
             <h1 className="text-3xl font-bold">Booking Details</h1>
             <p className="text-gray-600">ID: {booking._id}</p>
           </div>
-          <div className={`px-6 py-3 rounded-lg font-semibold ${getStatusBadgeColor(booking.status)}`}>
-            {booking.status?.toUpperCase()}
+          <div
+            className={`px-6 py-3 rounded-lg font-semibold ${getStatusBadgeColor(
+              booking.status,
+            )}`}
+          >
+            {formatStatusLabel(booking.status)}
           </div>
         </div>
 
         {/* Tabs */}
         <div className="flex space-x-8 border-b mb-8">
           <button
-            onClick={() => setActiveTab('details')}
+            onClick={() => setActiveTab("details")}
             className={`pb-4 px-2 font-semibold transition ${
-              activeTab === 'details'
-                ? 'border-b-2 border-primary text-primary'
-                : 'text-gray-600 hover:text-gray-800'
+              activeTab === "details"
+                ? "border-b-2 border-primary text-primary"
+                : "text-gray-600 hover:text-gray-800"
             }`}
           >
             Details
           </button>
           <button
-            onClick={() => setActiveTab('timeline')}
+            onClick={() => setActiveTab("timeline")}
             className={`pb-4 px-2 font-semibold transition ${
-              activeTab === 'timeline'
-                ? 'border-b-2 border-primary text-primary'
-                : 'text-gray-600 hover:text-gray-800'
+              activeTab === "timeline"
+                ? "border-b-2 border-primary text-primary"
+                : "text-gray-600 hover:text-gray-800"
             }`}
           >
             Timeline
@@ -136,7 +150,7 @@ const BookingDetailPage = () => {
         </div>
 
         {/* Details Tab */}
-        {activeTab === 'details' && (
+        {activeTab === "details" && (
           <div className="grid md:grid-cols-3 gap-8">
             <div className="md:col-span-2 space-y-6">
               {/* Service Details */}
@@ -145,11 +159,15 @@ const BookingDetailPage = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Service</span>
-                    <span className="font-semibold">{booking.service?.name}</span>
+                    <span className="font-semibold">
+                      {booking.service?.name}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Category</span>
-                    <span className="font-semibold">{booking.service?.category}</span>
+                    <span className="font-semibold">
+                      {booking.service?.category}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Price</span>
@@ -159,7 +177,9 @@ const BookingDetailPage = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Duration</span>
-                    <span className="font-semibold">{booking.service?.duration} hours</span>
+                    <span className="font-semibold">
+                      {booking.service?.duration} hours
+                    </span>
                   </div>
                 </div>
               </div>
@@ -173,17 +193,23 @@ const BookingDetailPage = () => {
                     <p className="font-semibold">
                       {booking.provider?.firstName} {booking.provider?.lastName}
                     </p>
-                    <p className="text-sm text-gray-600">{booking.provider?.email}</p>
+                    <p className="text-sm text-gray-600">
+                      {booking.provider?.email}
+                    </p>
                   </div>
                 </div>
                 <div className="space-y-2">
                   <p className="text-sm">
-                    <span className="text-gray-600">Phone:</span>{' '}
-                    <span className="font-semibold">{booking.provider?.phone}</span>
+                    <span className="text-gray-600">Phone:</span>{" "}
+                    <span className="font-semibold">
+                      {booking.provider?.phone}
+                    </span>
                   </p>
                   <p className="text-sm">
-                    <span className="text-gray-600">Rating:</span>{' '}
-                    <span className="font-semibold">⭐ {booking.provider?.rating || 'N/A'}</span>
+                    <span className="text-gray-600">Rating:</span>{" "}
+                    <span className="font-semibold">
+                      ⭐ {booking.provider?.rating || "N/A"}
+                    </span>
                   </p>
                 </div>
               </div>
@@ -194,15 +220,25 @@ const BookingDetailPage = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between">
                     <span className="text-gray-600">Date</span>
-                    <span className="font-semibold">{formatDate(booking.serviceDate)}</span>
+                    <span className="font-semibold">
+                      {formatDate(booking.serviceDate)}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Time Slot</span>
-                    <span className="font-semibold">{booking.timeSlot}</span>
+                    <span className="font-semibold">
+                      {booking.timeSlot?.start && booking.timeSlot?.end
+                        ? `${booking.timeSlot.start} - ${booking.timeSlot.end}`
+                        : booking.timeSlot || "Not scheduled"}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Location</span>
-                    <span className="font-semibold">{booking.location}</span>
+                    <span className="font-semibold">
+                      {booking.location?.street || booking.location?.city
+                        ? `${booking.location?.street ? booking.location.street + ", " : ""}${booking.location?.city || ""}${booking.location?.state ? ", " + booking.location.state : ""}`
+                        : booking.location || "Not specified"}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -214,21 +250,27 @@ const BookingDetailPage = () => {
                   <div className="flex justify-between">
                     <span className="text-gray-600">Amount</span>
                     <span className="font-semibold">
-                      {formatCurrency(booking.amount || booking.service?.basePrice)}
+                      {formatCurrency(
+                        booking.amount || booking.service?.basePrice,
+                      )}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Payment Method</span>
-                    <span className="font-semibold">{booking.paymentMethod || 'Pending'}</span>
+                    <span className="font-semibold">
+                      {booking.paymentMethod || "Pending"}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Payment Status</span>
-                    <span className={`font-semibold ${
-                      booking.paymentStatus === 'paid'
-                        ? 'text-green-600'
-                        : 'text-orange-600'
-                    }`}>
-                      {booking.paymentStatus?.toUpperCase() || 'PENDING'}
+                    <span
+                      className={`font-semibold ${
+                        booking.paymentStatus === "completed"
+                          ? "text-green-600"
+                          : "text-orange-600"
+                      }`}
+                    >
+                      {formatStatusLabel(booking.paymentStatus) || "Pending"}
                     </span>
                   </div>
                 </div>
@@ -240,19 +282,19 @@ const BookingDetailPage = () => {
               <div className="bg-white rounded-lg shadow-lg p-6 sticky top-4">
                 <h3 className="font-bold text-lg mb-4">Actions</h3>
 
-                {booking.paymentStatus !== 'paid' && (
+                {booking.paymentStatus !== "completed" && (
                   <button
                     onClick={handlePayNow}
-                    className="w-full bg-primary hover:bg-primary-dark text-white py-2 rounded-lg font-semibold transition mb-3"
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-semibold transition mb-3"
                   >
                     Pay Now
                   </button>
                 )}
 
-                {booking.status === 'pending' && (
+                {booking.status === "pending" && (
                   <>
                     <button
-                      onClick={() => handleStatusUpdate('confirmed')}
+                      onClick={() => handleStatusUpdate("confirmed")}
                       disabled={updating}
                       className="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-semibold transition mb-3 disabled:opacity-50"
                     >
@@ -268,7 +310,7 @@ const BookingDetailPage = () => {
                   </>
                 )}
 
-                {booking.status === 'completed' && (
+                {booking.status === "completed" && (
                   <button
                     onClick={() => navigate(`/review/${bookingId}`)}
                     className="w-full bg-primary hover:bg-primary-dark text-white py-2 rounded-lg font-semibold transition"
@@ -282,25 +324,34 @@ const BookingDetailPage = () => {
         )}
 
         {/* Timeline Tab */}
-        {activeTab === 'timeline' && (
+        {activeTab === "timeline" && (
           <div className="bg-white rounded-lg shadow-lg p-6">
             <h2 className="text-xl font-bold mb-6">Booking Timeline</h2>
             <div className="space-y-4">
               {[
-                { status: 'Booking Created', timestamp: booking.createdAt },
-                { status: 'Payment Initiated', timestamp: booking.paymentInitiatedAt },
-                { status: 'Payment Completed', timestamp: booking.paymentCompletedAt },
-                { status: 'Service Completed', timestamp: booking.completedAt }
+                { status: "Booking Created", timestamp: booking.createdAt },
+                {
+                  status: "Payment Initiated",
+                  timestamp: booking.paymentInitiatedAt,
+                },
+                {
+                  status: "Payment Completed",
+                  timestamp: booking.paymentCompletedAt,
+                },
+                { status: "Service Completed", timestamp: booking.completedAt },
               ].map((event, index) => (
                 <div key={index} className="flex items-start">
-                  <div className={`w-4 h-4 mt-2 rounded-full mr-4 ${
-                    event.timestamp ? 'bg-green-600' : 'bg-gray-300'
-                  }`}></div>
+                  <div
+                    className={`w-4 h-4 mt-2 rounded-full mr-4 ${
+                      event.timestamp ? "bg-green-600" : "bg-gray-300"
+                    }`}
+                  ></div>
                   <div>
                     <p className="font-semibold">{event.status}</p>
                     {event.timestamp && (
                       <p className="text-sm text-gray-600">
-                        {formatDate(event.timestamp)} at {formatTime(event.timestamp)}
+                        {formatDate(event.timestamp)} at{" "}
+                        {formatTime(event.timestamp)}
                       </p>
                     )}
                   </div>
@@ -317,7 +368,8 @@ const BookingDetailPage = () => {
           <div className="bg-white rounded-lg max-w-sm w-full p-6">
             <h2 className="text-xl font-bold mb-4">Cancel Booking</h2>
             <p className="text-gray-600 mb-4">
-              Are you sure you want to cancel this booking? Please provide a reason.
+              Are you sure you want to cancel this booking? Please provide a
+              reason.
             </p>
             <textarea
               value={cancelReason}
@@ -339,7 +391,7 @@ const BookingDetailPage = () => {
                 disabled={updating}
                 className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg font-semibold transition disabled:opacity-50"
               >
-                {updating ? 'Cancelling...' : 'Cancel Booking'}
+                {updating ? "Cancelling..." : "Cancel Booking"}
               </button>
             </div>
           </div>

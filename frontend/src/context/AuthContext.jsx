@@ -3,26 +3,18 @@
  * Manages authentication state globally across the app
  */
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authUtils } from '../utils/authUtils';
-import { authAPI } from '../services/api';
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { authUtils } from "../utils/authUtils";
+import { authAPI } from "../services/api";
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Check if user is already logged in
-    const storedUser = authUtils.getUser();
+  const [user, setUser] = useState(() => {
     const token = authUtils.getToken();
-
-    if (storedUser && token) {
-      setUser(storedUser);
-    }
-    setLoading(false);
-  }, []);
+    return token ? authUtils.getUser() : null;
+  });
+  const [loading, setLoading] = useState(false);
 
   const login = async (email, password) => {
     try {
@@ -39,7 +31,7 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
       return {
         success: false,
-        error: error.message || 'Login failed'
+        error: error.message || "Login failed",
       };
     }
   };
@@ -59,7 +51,7 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
       return {
         success: false,
-        error: error.message || 'Registration failed'
+        error: error.message || "Registration failed",
       };
     }
   };
@@ -80,7 +72,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        error: error.message || 'Profile update failed'
+        error: error.message || "Profile update failed",
       };
     }
   };
@@ -92,20 +84,16 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
-    updateProfile
+    updateProfile,
   };
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error("useAuth must be used within AuthProvider");
   }
   return context;
 };

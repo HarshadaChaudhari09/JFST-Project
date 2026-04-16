@@ -6,9 +6,9 @@
  * Format currency to INR
  */
 export const formatCurrency = (amount) => {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR'
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
   }).format(amount);
 };
 
@@ -16,10 +16,10 @@ export const formatCurrency = (amount) => {
  * Format date
  */
 export const formatDate = (date) => {
-  return new Date(date).toLocaleDateString('en-IN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
+  return new Date(date).toLocaleDateString("en-IN", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
   });
 };
 
@@ -27,9 +27,9 @@ export const formatDate = (date) => {
  * Format time
  */
 export const formatTime = (date) => {
-  return new Date(date).toLocaleTimeString('en-IN', {
-    hour: '2-digit',
-    minute: '2-digit'
+  return new Date(date).toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
   });
 };
 
@@ -46,7 +46,7 @@ export const isValidEmail = (email) => {
  */
 export const isValidPhone = (phone) => {
   const phoneRegex = /^[6-9]\d{9}$/;
-  return phoneRegex.test(phone.replace(/\D/g, ''));
+  return phoneRegex.test(phone.replace(/\D/g, ""));
 };
 
 /**
@@ -61,23 +61,44 @@ export const getRatingPercentage = (rating) => {
  */
 export const getStatusBadgeColor = (status) => {
   const colors = {
-    'pending': 'bg-yellow-100 text-yellow-800',
-    'accepted': 'bg-blue-100 text-blue-800',
-    'confirmed': 'bg-purple-100 text-purple-800',
-    'in-progress': 'bg-indigo-100 text-indigo-800',
-    'completed': 'bg-green-100 text-green-800',
-    'cancelled': 'bg-red-100 text-red-800',
-    'failed': 'bg-red-100 text-red-800'
+    pending: "bg-yellow-100 text-yellow-800",
+    accepted: "bg-blue-100 text-blue-800",
+    confirmed: "bg-purple-100 text-purple-800",
+    "in-progress": "bg-indigo-100 text-indigo-800",
+    completed: "bg-green-100 text-green-800",
+    cancelled: "bg-red-100 text-red-800",
+    failed: "bg-red-100 text-red-800",
   };
-  return colors[status] || 'bg-gray-100 text-gray-800';
+  return colors[status] || "bg-gray-100 text-gray-800";
+};
+
+/**
+ * Format a raw status string into a user-friendly label
+ */
+export const formatStatusLabel = (status) => {
+  const labels = {
+    pending: "Pending",
+    accepted: "Accepted",
+    confirmed: "Confirmed",
+    "in-progress": "In Progress",
+    completed: "Completed",
+    cancelled: "Cancelled",
+    failed: "Failed",
+    refunded: "Refunded",
+  };
+  return (
+    labels[status] ||
+    status?.replace(/-/g, " ")?.replace(/\b\w/g, (c) => c.toUpperCase()) ||
+    "Unknown"
+  );
 };
 
 /**
  * Truncate text
  */
 export const truncateText = (text, length) => {
-  if (!text) return '';
-  return text.length > length ? text.slice(0, length) + '...' : text;
+  if (!text) return "";
+  return text.length > length ? text.slice(0, length) + "..." : text;
 };
 
 /**
@@ -99,15 +120,17 @@ export const debounce = (func, wait) => {
  * Get initials from name
  */
 export const getInitials = (firstName, lastName) => {
-  return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase();
+  return `${firstName?.[0] || ""}${lastName?.[0] || ""}`.toUpperCase();
 };
 
 /**
  * Calculate days ago
  */
 export const daysAgo = (date) => {
-  const days = Math.floor((Date.now() - new Date(date)) / (1000 * 60 * 60 * 24));
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
+  const days = Math.floor(
+    (Date.now() - new Date(date)) / (1000 * 60 * 60 * 24),
+  );
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
   return `${days} days ago`;
 };

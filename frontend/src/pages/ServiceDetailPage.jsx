@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import StarRatings from 'react-star-ratings';
-import { serviceAPI, bookingAPI, reviewAPI } from '../services/api';
-import Modal from '../components/Modal';
-import { authUtils } from '../utils/authUtils';
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import StarRatings from "react-star-ratings";
+import { serviceAPI, bookingAPI, reviewAPI } from "../services/api";
+import Modal from "../components/Modal";
+import { authUtils } from "../utils/authUtils";
 
 /**
  * Service Detail Page
@@ -17,10 +17,10 @@ const ServiceDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [bookingData, setBookingData] = useState({
-    serviceDate: '',
-    timeSlot: { start: '09:00', end: '10:00' },
-    location: '',
-    description: ''
+    serviceDate: "",
+    timeSlot: { start: "09:00", end: "10:00" },
+    location: "",
+    description: "",
   });
   const user = authUtils.getUser();
 
@@ -32,11 +32,11 @@ const ServiceDetailPage = () => {
   const fetchServiceDetails = async () => {
     try {
       const response = await serviceAPI.getServiceById(serviceId);
-      if (response.status === 'success') {
+      if (response.status === "success") {
         setService(response.data);
       }
     } catch (error) {
-      toast.error('Failed to fetch service details');
+      toast.error("Failed to fetch service details");
     } finally {
       setLoading(false);
     }
@@ -44,23 +44,36 @@ const ServiceDetailPage = () => {
 
   const fetchReviews = async () => {
     try {
-      const response = await reviewAPI.getServiceReviews(serviceId, { limit: 5, page: 1 });
-      if (response.status === 'success') {
+      const response = await reviewAPI.getServiceReviews(serviceId, {
+        limit: 5,
+        page: 1,
+      });
+      if (response.status === "success") {
         setReviews(response.data);
       }
     } catch (error) {
-      console.log('Failed to fetch reviews');
+      console.log("Failed to fetch reviews");
     }
   };
 
   const handleBooking = async () => {
     if (!user) {
-      navigate('/login');
+      navigate("/login");
       return;
     }
 
-    if (user.role !== 'user') {
-      toast.error('Only customers can book services');
+    if (user.role !== "user") {
+      toast.error("Only customers can book services");
+      return;
+    }
+
+    if (!bookingData.serviceDate) {
+      toast.error("Please select a date for the service");
+      return;
+    }
+
+    if (!bookingData.location) {
+      toast.error("Please enter a service location");
       return;
     }
 
@@ -70,15 +83,15 @@ const ServiceDetailPage = () => {
         serviceDate: bookingData.serviceDate,
         timeSlot: bookingData.timeSlot,
         location: bookingData.location,
-        description: bookingData.description
+        description: bookingData.description,
       });
 
-      if (response.status === 'success') {
-        toast.success('Booking created successfully!');
+      if (response.status === "success") {
+        toast.success("Booking created successfully!");
         navigate(`/booking/${response.data._id}`);
       }
     } catch (error) {
-      toast.error(error.message || 'Booking failed');
+      toast.error(error.message || "Booking failed");
     }
   };
 
@@ -98,7 +111,7 @@ const ServiceDetailPage = () => {
           {/* Image */}
           <div className="h-96 bg-gray-300 rounded-lg overflow-hidden mb-6">
             <img
-              src={service.image || 'https://via.placeholder.com/600x400'}
+              src={service.image || "https://via.placeholder.com/600x400"}
               alt={service.name}
               className="w-full h-full object-cover"
             />
@@ -109,7 +122,9 @@ const ServiceDetailPage = () => {
             <span className="inline-block bg-primary-100 text-primary-800 text-sm font-semibold px-3 py-1 rounded mb-3">
               {service.category}
             </span>
-            <h1 className="text-4xl font-bold text-gray-900 mb-3">{service.name}</h1>
+            <h1 className="text-4xl font-bold text-gray-900 mb-3">
+              {service.name}
+            </h1>
             <p className="text-gray-700 text-lg mb-4">{service.description}</p>
 
             {/* Provider Info */}
@@ -140,20 +155,28 @@ const ServiceDetailPage = () => {
           {/* Duration */}
           <div className="mb-6 p-4 bg-blue-50 rounded-lg">
             <p className="text-sm text-gray-600 mb-2">Service Duration</p>
-            <p className="text-2xl font-bold text-gray-900">{service.duration} minutes</p>
+            <p className="text-2xl font-bold text-gray-900">
+              {service.duration} minutes
+            </p>
           </div>
 
           {/* Reviews */}
           <div className="mt-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Customer Reviews</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">
+              Customer Reviews
+            </h2>
             {reviews.length > 0 ? (
               <div className="space-y-4">
-                {reviews.map(review => (
-                  <div key={review._id} className="border border-gray-200 rounded-lg p-4">
+                {reviews.map((review) => (
+                  <div
+                    key={review._id}
+                    className="border border-gray-200 rounded-lg p-4"
+                  >
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         <p className="font-semibold text-gray-900">
-                          {review.reviewer?.firstName} {review.reviewer?.lastName}
+                          {review.reviewer?.firstName}{" "}
+                          {review.reviewer?.lastName}
                         </p>
                         <StarRatings
                           rating={review.rating}
@@ -185,7 +208,9 @@ const ServiceDetailPage = () => {
               <p className="text-4xl font-bold text-primary-600 mb-2">
                 ₹{service.dynamicPrice}
               </p>
-              <p className="text-sm text-gray-600">for {service.duration} minutes</p>
+              <p className="text-sm text-gray-600">
+                for {service.duration} minutes
+              </p>
             </div>
 
             {/* Book Button */}
@@ -199,9 +224,13 @@ const ServiceDetailPage = () => {
             {/* Additional Info */}
             <div className="space-y-3 border-t pt-4">
               <div>
-                <p className="text-xs text-gray-600 uppercase font-semibold mb-1">Availability</p>
+                <p className="text-xs text-gray-600 uppercase font-semibold mb-1">
+                  Availability
+                </p>
                 <p className="text-sm text-gray-900">
-                  {service.availability?.monday?.available ? 'Available Mon-Sun' : 'Check availability'}
+                  {service.availability?.monday?.available
+                    ? "Available Mon-Sun"
+                    : "Check availability"}
                 </p>
               </div>
             </div>
@@ -225,12 +254,14 @@ const ServiceDetailPage = () => {
             <input
               type="date"
               value={bookingData.serviceDate}
-              onChange={(e) => setBookingData({
-                ...bookingData,
-                serviceDate: e.target.value
-              })}
+              onChange={(e) =>
+                setBookingData({
+                  ...bookingData,
+                  serviceDate: e.target.value,
+                })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
-              min={new Date().toISOString().split('T')[0]}
+              min={new Date().toISOString().split("T")[0]}
             />
           </div>
 
@@ -241,10 +272,12 @@ const ServiceDetailPage = () => {
             <input
               type="text"
               value={bookingData.location}
-              onChange={(e) => setBookingData({
-                ...bookingData,
-                location: e.target.value
-              })}
+              onChange={(e) =>
+                setBookingData({
+                  ...bookingData,
+                  location: e.target.value,
+                })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
               placeholder="Your address"
             />
@@ -256,10 +289,12 @@ const ServiceDetailPage = () => {
             </label>
             <textarea
               value={bookingData.description}
-              onChange={(e) => setBookingData({
-                ...bookingData,
-                description: e.target.value
-              })}
+              onChange={(e) =>
+                setBookingData({
+                  ...bookingData,
+                  description: e.target.value,
+                })
+              }
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
               rows="3"
               placeholder="Any special requirements..."
