@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { toast } from 'react-toastify';
-import { processRazorpayPayment } from '../utils/paymentUtils';
-import { formatCurrency, formatDate, formatTime } from '../utils/helpers';
-import api from '../services/api';
+import React, { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { processRazorpayPayment } from "../utils/paymentUtils";
+import { formatCurrency, formatDate, formatTime } from "../utils/helpers";
+import { bookingAPI, paymentAPI } from "../services/api";
 
 /**
  * Payment Checkout Page Component
@@ -15,8 +15,8 @@ const PaymentCheckoutPage = () => {
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
-  const [error, setError] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState("razorpay");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchBookingDetails();
@@ -25,11 +25,11 @@ const PaymentCheckoutPage = () => {
   const fetchBookingDetails = async () => {
     try {
       setLoading(true);
-      const response = await api.booking.getBookingById(bookingId);
+      const response = await bookingAPI.getBookingById(bookingId);
       setBooking(response.data);
     } catch (err) {
-      setError('Failed to load booking details');
-      toast.error('Failed to load booking details');
+      setError(err.response?.message || "Failed to load booking details");
+      toast.error("Failed to load booking details");
     } finally {
       setLoading(false);
     }
@@ -38,10 +38,13 @@ const PaymentCheckoutPage = () => {
   const handleRazorpayPayment = async () => {
     try {
       setProcessingPayment(true);
-      
+
       // Create order
-      const orderResponse = await api.payment.createOrder(bookingId);
-      const { orderId, amount, currency } = orderResponse.data;
+      const orderResponse = await paymentAPI.createOrder({ bookingId });
+      const orderData = orderResponse.data.order;
+      const amount = orderData.amount;
+      const orderId = orderData.id;
+      const currency = orderData.currency;
 
       // Process Razorpay payment
       await processRazorpayPayment(
@@ -49,54 +52,37 @@ const PaymentCheckoutPage = () => {
           orderId,
           amount,
           currency,
-          customerName: booking.user?.firstName + ' ' + booking.user?.lastName,
+          customerName: booking.user?.firstName + " " + booking.user?.lastName,
           customerEmail: booking.user?.email,
-          customerPhone: booking.user?.phone
+          customerPhone: booking.user?.phone,
         },
         async (response) => {
-          // Verify payment
           try {
-            const verifyResponse = await api.payment.verifyPayment({
-              orderId,
-              paymentId: response.razorpay_payment_id,
-              signature: response.razorpay_signature
+            const verifyResponse = await paymentAPI.verifyPayment({
+              razorpay_order_id: orderId,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
             });
 
-            if (verifyResponse.data.success) {
-              toast.success('Payment successful!');
+            if (verifyResponse.status === "success") {
+              toast.success("Payment successful!");
               navigate(`/booking/${bookingId}`);
             } else {
-              toast.error('Payment verification failed');
+              toast.error("Payment verification failed");
             }
           } catch (err) {
-            toast.error('Error verifying payment');
+            toast.error(
+              err.response?.message ||
+                err.message ||
+                "Payment verification failed",
+            );
           } finally {
             setProcessingPayment(false);
           }
-        }
+        },
       );
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Payment failed');
-      setProcessingPayment(false);
-    }
-  };
-
-  const handleWalletPayment = async () => {
-    try {
-      setProcessingPayment(true);
-      
-      // Attempt wallet payment (backend will verify balance)
-      const response = await api.payment.processWalletPayment(bookingId);
-      
-      if (response.data.success) {
-        toast.success('Payment through wallet successful!');
-        navigate(`/booking/${bookingId}`);
-      } else {
-        toast.error('Insufficient wallet balance');
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Wallet payment failed');
-    } finally {
+      toast.error(err.response?.message || err.message || "Payment failed");
       setProcessingPayment(false);
     }
   };
@@ -113,7 +99,7 @@ const PaymentCheckoutPage = () => {
     return (
       <div className="max-w-2xl mx-auto px-4 py-8">
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-red-800">{error || 'Booking not found'}</p>
+          <p className="text-red-800">{error || "Booking not found"}</p>
         </div>
       </div>
     );
@@ -144,17 +130,27 @@ const PaymentCheckoutPage = () => {
 
               <div>
                 <p className="text-gray-600 text-sm">Service Date</p>
-                <p className="font-semibold">{formatDate(booking.serviceDate)}</p>
+                <p className="font-semibold">
+                  {formatDate(booking.serviceDate)}
+                </p>
               </div>
 
               <div>
                 <p className="text-gray-600 text-sm">Time Slot</p>
-                <p className="font-semibold">{booking.timeSlot}</p>
+                <p className="font-semibold">
+                  {booking.timeSlot?.start && booking.timeSlot?.end
+                    ? `${booking.timeSlot.start} - ${booking.timeSlot.end}`
+                    : booking.timeSlot || "Not scheduled"}
+                </p>
               </div>
 
               <div>
                 <p className="text-gray-600 text-sm">Location</p>
-                <p className="font-semibold">{booking.location}</p>
+                <p className="font-semibold">
+                  {booking.location?.street || booking.location?.city
+                    ? `${booking.location?.street ? booking.location.street + ", " : ""}${booking.location?.city || ""}${booking.location?.state ? ", " + booking.location.state : ""}`
+                    : booking.location || "Not specified"}
+                </p>
               </div>
 
               <hr />
@@ -168,7 +164,11 @@ const PaymentCheckoutPage = () => {
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600">Dynamic Surge</span>
                   <span className="text-orange-600">
-                    +{formatCurrency(booking.service?.dynamicPrice - booking.service?.basePrice)}
+                    +
+                    {formatCurrency(
+                      booking.service?.dynamicPrice -
+                        booking.service?.basePrice,
+                    )}
                   </span>
                 </div>
               )}
@@ -188,42 +188,37 @@ const PaymentCheckoutPage = () => {
 
             <div className="space-y-4">
               {/* Razorpay Option */}
-              <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary transition"
-                onClick={() => setPaymentMethod('razorpay')}>
+              <label
+                className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary transition"
+                onClick={() => setPaymentMethod("razorpay")}
+              >
                 <input
                   type="radio"
                   name="payment"
                   value="razorpay"
-                  checked={paymentMethod === 'razorpay'}
+                  checked={paymentMethod === "razorpay"}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   className="w-4 h-4"
                 />
                 <div className="ml-4">
                   <p className="font-semibold">Credit/Debit Card</p>
-                  <p className="text-sm text-gray-600">Via Razorpay Secure Gateway</p>
+                  <p className="text-sm text-gray-600">
+                    Via Razorpay Secure Gateway
+                  </p>
                 </div>
               </label>
 
-              {/* Wallet Option */}
-              <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary transition"
-                onClick={() => setPaymentMethod('wallet')}>
-                <input
-                  type="radio"
-                  name="payment"
-                  value="wallet"
-                  checked={paymentMethod === 'wallet'}
-                  onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-4 h-4"
-                />
-                <div className="ml-4">
-                  <p className="font-semibold">ServiceHub Wallet</p>
-                  <p className="text-sm text-gray-600">Quick & Secure</p>
-                </div>
-              </label>
+              {/* Wallet support not available at the moment */}
+              <div className="border border-yellow-300 bg-yellow-50 rounded-lg p-4 text-yellow-800 text-sm">
+                Wallet payments are currently not available. Please use
+                Razorpay.
+              </div>
 
               {/* Cash Option */}
-              <label className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary transition opacity-50"
-                onClick={() => setPaymentMethod('cash')}>
+              <label
+                className="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-primary transition opacity-50"
+                onClick={() => setPaymentMethod("cash")}
+              >
                 <input
                   type="radio"
                   name="payment"
@@ -233,7 +228,9 @@ const PaymentCheckoutPage = () => {
                 />
                 <div className="ml-4">
                   <p className="font-semibold">Pay at Location</p>
-                  <p className="text-sm text-gray-600">Available at booking time</p>
+                  <p className="text-sm text-gray-600">
+                    Available at booking time
+                  </p>
                 </div>
               </label>
 
@@ -247,11 +244,13 @@ const PaymentCheckoutPage = () => {
               </div>
 
               <button
-                onClick={paymentMethod === 'razorpay' ? handleRazorpayPayment : handleWalletPayment}
+                onClick={handleRazorpayPayment}
                 disabled={processingPayment}
                 className="w-full bg-primary hover:bg-primary-dark text-white py-3 rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {processingPayment ? 'Processing...' : `Pay ${formatCurrency(booking.amount || booking.service?.basePrice)}`}
+                {processingPayment
+                  ? "Processing..."
+                  : `Pay ${formatCurrency(booking.amount || booking.service?.basePrice)}`}
               </button>
 
               <p className="text-xs text-gray-500 text-center">

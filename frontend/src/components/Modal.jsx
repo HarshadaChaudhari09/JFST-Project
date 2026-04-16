@@ -1,15 +1,27 @@
-import React, { useState } from 'react';
-import { toast } from 'react-toastify';
-import { ExclamationTriangleIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
+import React, { useState } from "react";
+import { toast } from "react-toastify";
+import {
+  ExclamationTriangleIcon,
+  CheckCircleIcon,
+} from "@heroicons/react/24/outline";
 
 /**
  * Reusable Modal Component
  */
-const Modal = ({ isOpen, title, message, onConfirm, onCancel, isLoading = false, type = 'confirm' }) => {
+const Modal = ({
+  isOpen,
+  title,
+  message,
+  children,
+  onConfirm,
+  onCancel,
+  isLoading = false,
+  type = "confirm",
+}) => {
   if (!isOpen) return null;
 
-  const isWarning = type === 'warning';
-  const isSuccess = type === 'success';
+  const isWarning = type === "warning";
+  const isSuccess = type === "success";
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -27,10 +39,13 @@ const Modal = ({ isOpen, title, message, onConfirm, onCancel, isLoading = false,
         <h2 className="text-lg font-bold text-center mb-2">{title}</h2>
 
         {/* Message */}
-        <p className="text-gray-600 text-center mb-6">{message}</p>
+        {message && <p className="text-gray-600 text-center mb-6">{message}</p>}
+
+        {/* Content */}
+        {children}
 
         {/* Buttons */}
-        <div className="flex gap-3 justify-center">
+        <div className="flex gap-3 justify-center mt-6">
           {onCancel && (
             <button
               onClick={onCancel}
@@ -44,13 +59,13 @@ const Modal = ({ isOpen, title, message, onConfirm, onCancel, isLoading = false,
             <button
               onClick={onConfirm}
               className={`px-4 py-2 rounded-lg text-white font-medium ${
-                isWarning 
-                  ? 'bg-yellow-600 hover:bg-yellow-700' 
-                  : 'bg-primary-600 hover:bg-primary-700'
-              } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                isWarning
+                  ? "bg-yellow-600 hover:bg-yellow-700"
+                  : "bg-primary-600 hover:bg-primary-700"
+              } ${isLoading ? "opacity-50 cursor-not-allowed" : ""}`}
               disabled={isLoading}
             >
-              {isLoading ? 'Loading...' : 'Confirm'}
+              {isLoading ? "Loading..." : "Confirm"}
             </button>
           )}
         </div>
